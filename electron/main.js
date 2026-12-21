@@ -312,11 +312,16 @@ let pendingFrontmostAtRecordStart = null;
 // focusing the window mid-dictation would steal focus from the app the
 // user is dictating into. See issue #208 and AGENTS.md.
 function createWindow() {
-  if (win) {
+  if (win && !win.isDestroyed()) {
     win.show();
     win.focus();
     return;
   }
+  // A destroyed-but-not-yet-nulled win (e.g. a renderer crash that doesn't
+  // go through the normal "closed" event - see #423) would otherwise make
+  // win.show() throw here, silently swallowing every future tray click,
+  // Dock click, or second-launch attempt until the app is restarted.
+  win = null;
 
   const display = screen.getPrimaryDisplay();
   const saved = settingsStore ? settingsStore.get().windowBounds : null;
